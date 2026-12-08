@@ -1,4 +1,4 @@
-/* Suki Frames: The Crimson Christmas edition.
+/* Suki Frames: Christmas edition.
    Everything runs locally. Photos live only in memory (canvases) and are never uploaded or stored. */
 (() => {
   'use strict';
@@ -30,7 +30,6 @@
   /* ---------------- language (EN / ID) ---------------- */
   const I18N = {
     en: {
-      editionLabel: 'The Crimson Booth',
       stepInside: 'Step Inside',
       footnote: "Step inside, let's freeze this moment.",
       leave: '‹ Leave',
@@ -50,6 +49,7 @@
       frameGreen: 'Green',
       framePaint: 'Paint',
       frameArch: 'Arch',
+      filterNone: 'Original',
       filterBW: 'B&W',
       filterSepia: 'Sepia',
       filterFaded: 'Faded',
@@ -105,7 +105,6 @@
       ],
     },
     id: {
-      editionLabel: 'Bilik The Crimson',
       stepInside: 'Masuk Bilik',
       footnote: "Step inside, let's freeze this moment.",
       leave: '‹ Keluar',
@@ -125,6 +124,7 @@
       frameGreen: 'Hijau',
       framePaint: 'Cat',
       frameArch: 'Lengkung',
+      filterNone: 'Asli',
       filterBW: 'Hitam Putih',
       filterSepia: 'Sepia',
       filterFaded: 'Pudar',
@@ -224,8 +224,10 @@
   const video = $('#video');
   const demoCanvas = $('#demo-canvas');
 
+  let syncSnowLayout = null;
   function show(name) {
     for (const [k, el] of Object.entries(screens)) el.classList.toggle('active', k === name);
+    if (syncSnowLayout) requestAnimationFrame(syncSnowLayout);
   }
 
   let toastTimer = 0;
@@ -428,6 +430,72 @@
   const PW = 1200, PH = 960; // 5:4, 2.5x of the 480x384 layout size (matches EXPORT_SCALE)
   let shots = [];
 
+  // Gentle webcam enhancement: lifts backlit dark faces, clears laptop camera haze,
+  // adds warm natural vibrance, and applies noise-safe edge sharpening.
+  function enhanceCapture(c, x) {
+    const img = x.getImageData(0, 0, PW, PH);
+    const d = img.data;
+    const hist = new Uint32Array(256);
+    for (let p = 0; p < d.length; p += 16) {
+      hist[(0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) | 0]++;
+    }
+    const total = d.length / 16;
+    let acc = 0, lo = 0, hi = 255;
+    for (let k = 0; k < 256; k++) { acc += hist[k]; if (acc > total * 0.015) { lo = k; break; } }
+    acc = 0;
+    for (let k = 255; k >= 0; k--) { acc += hist[k]; if (acc > total * 0.015) { hi = k; break; } }
+    const blackPt = Math.min(lo, 48) * 0.55;
+    const whitePt = Math.max(hi, 205);
+    const span = Math.max(135, whitePt - blackPt);
+
+    const lum = new Uint8Array(PW * PH);
+    for (let p = 0, q = 0; p < d.length; p += 4, q++) {
+      let R = d[p], G = d[p + 1], B = d[p + 2];
+      const L0 = 0.299 * R + 0.587 * G + 0.114 * B;
+      let t = Math.min(1, Math.max(0, (L0 - blackPt) / span));
+      // Smooth shadow recovery for backlit laptop webcams + subtle clarity S-curve
+      t = t + 0.17 * (1 - t) * (1 - t) * Math.min(1, t * 4.5);
+      t = t + (t * t * (3 - 2 * t) - t) * 0.2;
+      const targetL = Math.min(255, Math.max(0, t * 255));
+      const gain = L0 > 2 ? Math.min(1.95, Math.max(0.75, targetL / L0)) : 1;
+
+      R = R * gain * 1.018;
+      G = G * gain * 1.004;
+      B = B * gain * 0.985;
+
+      // Modest natural vibrance boost
+      const L1 = 0.299 * R + 0.587 * G + 0.114 * B;
+      R = L1 + (R - L1) * 1.12;
+      G = L1 + (G - L1) * 1.12;
+      B = L1 + (B - L1) * 1.12;
+
+      R = R < 0 ? 0 : R > 255 ? 255 : R;
+      G = G < 0 ? 0 : G > 255 ? 255 : G;
+      B = B < 0 ? 0 : B > 255 ? 255 : B;
+      d[p] = R; d[p + 1] = G; d[p + 2] = B;
+      lum[q] = (0.299 * R + 0.587 * G + 0.114 * B) | 0;
+    }
+
+    // Thresholded gentle unsharp mask: sharpens eyes/edges without boosting flat webcam noise
+    for (let y = 1; y < PH - 1; y++) {
+      const row = y * PW;
+      for (let col = 1; col < PW - 1; col++) {
+        const idx = row + col;
+        const avg = (lum[idx - 1] + lum[idx + 1] + lum[idx - PW] + lum[idx + PW]) >> 2;
+        const diff = lum[idx] - avg;
+        if (diff > 7 || diff < -7) {
+          const boost = diff * 0.36;
+          const p = idx << 2;
+          const nr = d[p] + boost, ng = d[p + 1] + boost, nb = d[p + 2] + boost;
+          d[p] = nr < 0 ? 0 : nr > 255 ? 255 : nr;
+          d[p + 1] = ng < 0 ? 0 : ng > 255 ? 255 : ng;
+          d[p + 2] = nb < 0 ? 0 : nb > 255 ? 255 : nb;
+        }
+      }
+    }
+    x.putImageData(img, 0, 0);
+  }
+
   function capture() {
     const c = mk(PW, PH), x = c.getContext('2d');
     const src = demo ? demoCanvas : video;
@@ -441,6 +509,7 @@
     if (!demo) { x.translate(PW, 0); x.scale(-1, 1); } // match the mirrored preview
     if (vw && vh) x.drawImage(src, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, PW, PH);
     x.setTransform(1, 0, 0, 1, 0, 0);
+    if (!demo && vw && vh) enhanceCapture(c, x);
     return c;
   }
 
@@ -592,6 +661,7 @@
   }
 
   function processPhoto(i, filter) {
+    if (filter === 'none') return shots[i];
     const key = `${i}|${filter}`;
     if (photoCache.has(key)) return photoCache.get(key);
     const c = mk(PW, PH), x = c.getContext('2d');
@@ -1049,7 +1119,7 @@
 
   /* ---------------- state + rendering ---------------- */
   const state = {
-    frame: 'black', filter: 'bw',
+    frame: 'black', filter: 'none',
     stars: false, snow: false, sparkles: false, hearts: false,
     date: true, caption: 'Merry & Bright',
     format: 'strip', storyBg: 'crimson',
@@ -1067,6 +1137,7 @@
     renderStrips();
     if (state.format === 'story') renderStory(storyOut, stripOuts, state);
     drawPreview();
+    requestAnimationFrame(drawPreview);
     prepareBlobs();
   }
   const exportCanvases = () => state.format === 'story' ? [storyOut] : stripOuts;
@@ -1348,7 +1419,8 @@
 
     measure();
     resetFlakes();
-    window.addEventListener('resize', () => { measure(); resetFlakes(); });
+    syncSnowLayout = () => { measure(); resetFlakes(); };
+    window.addEventListener('resize', syncSnowLayout);
 
     let t = 0;
     function tickSnow() {
