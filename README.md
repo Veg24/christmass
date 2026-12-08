@@ -1,13 +1,14 @@
-# Sukii Photobooth (Christmas Edition)
+# Suki Frames (The Crimson Edition)
 
-Aplikasi web photobooth bertema malam Natal yang berjalan sepenuhnya di browser. Semua foto diproses secara lokal di perangkat pengguna tanpa pernah diunggah ke server.
+Aplikasi web photobooth bertema Natal "The Crimson" yang berjalan sepenuhnya di browser. Semua foto diproses secara lokal di perangkat pengguna tanpa pernah diunggah ke server.
 
 ## Fitur Utama
-- Tema malam Natal bersalju dengan wallpaper tetap dan efek salju halus di sisi kiri & kanan photobox.
+- Desain ulang layar utama bertema **The Crimson** dengan latar kepingan salju merah-emas yang responsif penuh di layar mobile maupun desktop.
+- Efek salju halus di sisi kiri dan kanan di luar area photobox.
 - Musik latar Natal dengan tombol kontrol on/off.
 - Pilihan bahasa Indonesia (`ID`) dan Inggris (`EN`).
 - 8 sesi pose otomatis yang menghasilkan 2 strip foto atau kartu Story 9:16 siap simpan & bagikan.
-- Pilihan bingkai, filter foto (Hitam Putih, Sepia, Pudar), teks caption kustom, stiker bintang, dan tanggal otomatis.
+- Pilihan 5 bingkai, 3 filter foto, 4 warna latar Story 9:16 (Merah, Biru, Hijau Pinus, Emas), 4 hiasan (Bintang, Salju, Kilau, Hati), teks caption kustom, dan tanggal otomatis.
 
 ## Struktur Folder
 ```text

@@ -1,4 +1,4 @@
-/* Sukii Photobooth: Christmas edition.
+/* Suki Frames: The Crimson Christmas edition.
    Everything runs locally. Photos live only in memory (canvases) and are never uploaded or stored. */
 (() => {
   'use strict';
@@ -30,8 +30,9 @@
   /* ---------------- language (EN / ID) ---------------- */
   const I18N = {
     en: {
+      editionLabel: 'The Crimson Booth',
       stepInside: 'Step Inside',
-      footnote: 'Photos stay on your device',
+      footnote: "Step inside, let's freeze this moment.",
       leave: '‹ Leave',
       tryAgain: 'Try Again',
       useDemo: 'Use a demo instead',
@@ -55,6 +56,14 @@
       captionLabel: 'Caption',
       captionPlaceholder: 'Merry Christmas!',
       starsChip: '★ Stars',
+      snowChip: '❄ Snow',
+      sparklesChip: '✦ Sparkle',
+      heartsChip: '♥ Hearts',
+      storyBgLabel: 'Story Color',
+      bgCrimson: 'Red',
+      bgBlue: 'Blue',
+      bgPine: 'Pine',
+      bgGold: 'Gold',
       formatStrip: 'Strip',
       formatStory: 'Story 9:16',
       save: 'Save',
@@ -81,7 +90,7 @@
       errCreateImage: "Couldn't create the image",
       savedStrips: 'Both strips saved',
       savedSingle: 'Saved to your device',
-      shareText: 'Merry Christmas from Sukii Photobooth',
+      shareText: 'Merry Christmas from Suki Frames',
       shareFailed: 'Sharing failed. Try Save instead.',
       shareUnsupported: 'Sharing not supported here. Saved instead.',
       poses: [
@@ -96,8 +105,9 @@
       ],
     },
     id: {
+      editionLabel: 'Bilik The Crimson',
       stepInside: 'Masuk Bilik',
-      footnote: 'Foto tetap tersimpan di perangkatmu',
+      footnote: "Step inside, let's freeze this moment.",
       leave: '‹ Keluar',
       tryAgain: 'Coba Lagi',
       useDemo: 'Pakai mode demo',
@@ -121,6 +131,14 @@
       captionLabel: 'Teks',
       captionPlaceholder: 'Selamat Natal!',
       starsChip: '★ Bintang',
+      snowChip: '❄ Salju',
+      sparklesChip: '✦ Kilau',
+      heartsChip: '♥ Hati',
+      storyBgLabel: 'Warna Story',
+      bgCrimson: 'Merah',
+      bgBlue: 'Biru',
+      bgPine: 'Pinus',
+      bgGold: 'Emas',
       formatStrip: 'Strip',
       formatStory: 'Story 9:16',
       save: 'Simpan',
@@ -147,7 +165,7 @@
       errCreateImage: 'Gagal membuat gambar',
       savedStrips: 'Kedua strip tersimpan',
       savedSingle: 'Tersimpan di perangkatmu',
-      shareText: 'Selamat Natal dari Sukii Photobooth',
+      shareText: 'Selamat Natal dari Suki Frames',
       shareFailed: 'Gagal membagikan. Coba tekan Simpan.',
       shareUnsupported: 'Fitur bagikan tidak didukung di sini. Foto disimpan otomatis.',
       poses: [
@@ -165,7 +183,7 @@
 
   let currentLang = (() => {
     try {
-      const saved = localStorage.getItem('sukii_lang');
+      const saved = localStorage.getItem('suki_frames_lang');
       if (saved === 'id' || saved === 'en') return saved;
     } catch {}
     return (navigator.language || '').toLowerCase().startsWith('id') ? 'id' : 'en';
@@ -177,7 +195,7 @@
 
   function applyLanguage(lang) {
     currentLang = lang === 'id' ? 'id' : 'en';
-    try { localStorage.setItem('sukii_lang', currentLang); } catch {}
+    try { localStorage.setItem('suki_frames_lang', currentLang); } catch {}
     const t = tr();
     document.documentElement.lang = currentLang;
     $$('[data-i18n]').forEach((el) => {
@@ -748,6 +766,98 @@
     x.closePath();
   }
 
+  function sparklePath(x, cx, cy, r, rot) {
+    x.beginPath();
+    for (let k = 0; k < 8; k++) {
+      const rad = k % 2 ? r * 0.24 : r;
+      const a = rot + k * Math.PI / 4;
+      x.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+    }
+    x.closePath();
+  }
+
+  function drawSnowflake(x, cx, cy, r, rot, color) {
+    x.save();
+    x.translate(cx, cy);
+    x.rotate(rot);
+    x.strokeStyle = color;
+    x.lineWidth = Math.max(1.1, r * 0.14);
+    x.lineCap = 'round';
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3;
+      const cos = Math.cos(a), sin = Math.sin(a);
+      x.beginPath();
+      x.moveTo(0, 0);
+      x.lineTo(cos * r, sin * r);
+      const bx = cos * r * 0.58, by = sin * r * 0.58;
+      const br = r * 0.32;
+      x.moveTo(bx, by);
+      x.lineTo(bx + Math.cos(a + 0.65) * br, by + Math.sin(a + 0.65) * br);
+      x.moveTo(bx, by);
+      x.lineTo(bx + Math.cos(a - 0.65) * br, by + Math.sin(a - 0.65) * br);
+      x.stroke();
+    }
+    x.restore();
+  }
+
+  function heartPath(x, cx, cy, r, rot) {
+    x.save();
+    x.translate(cx, cy);
+    x.rotate(rot);
+    x.beginPath();
+    x.moveTo(0, r * 0.42);
+    x.bezierCurveTo(-r * 1.15, -r * 0.22, -r * 0.72, -r * 1.15, 0, -r * 0.36);
+    x.bezierCurveTo(r * 0.72, -r * 1.15, r * 1.15, -r * 0.22, 0, r * 0.42);
+    x.closePath();
+    x.fill();
+    x.restore();
+  }
+
+  function drawStripOrnaments(x, o, f, FT, set) {
+    if (o.stars) {
+      const r = rng(1225 + set * 31);
+      x.fillStyle = f.star;
+      for (let k = 0; k < 16; k++) {
+        const sx = 40 + r() * (W - 80), sy = f.top + 10 + r() * (FT - f.top - 30);
+        starPath(x, sx, sy, 7 + r() * 10, r() * 1.2);
+        x.globalAlpha = 0.92; x.fill(); x.globalAlpha = 1;
+      }
+    }
+    if (o.snow) {
+      const r = rng(2026 + set * 47);
+      x.globalAlpha = 0.9;
+      for (let k = 0; k < 14; k++) {
+        const sx = 34 + r() * (W - 68), sy = f.top + 12 + r() * (FT - f.top - 28);
+        drawSnowflake(x, sx, sy, 9 + r() * 11, r() * Math.PI, f.star);
+      }
+      x.globalAlpha = 1;
+    }
+    if (o.sparkles) {
+      const r = rng(3037 + set * 53);
+      x.fillStyle = f.star;
+      for (let k = 0; k < 18; k++) {
+        const sx = 32 + r() * (W - 64), sy = f.top + 8 + r() * (FT - f.top - 24);
+        const rad = 7 + r() * 11;
+        sparklePath(x, sx, sy, rad, r() * 0.5);
+        x.globalAlpha = 0.9; x.fill();
+        x.beginPath();
+        x.arc(sx + rad * 0.9, sy - rad * 0.6, 1.8 + r() * 1.6, 0, Math.PI * 2);
+        x.globalAlpha = 0.72; x.fill();
+      }
+      x.globalAlpha = 1;
+    }
+    if (o.hearts) {
+      const r = rng(4049 + set * 61);
+      x.fillStyle = o.frame === 'black' ? '#D94352' : f.star;
+      for (let k = 0; k < 14; k++) {
+        const sx = 38 + r() * (W - 76), sy = f.top + 12 + r() * (FT - f.top - 28);
+        x.globalAlpha = 0.88;
+        heartPath(x, sx, sy, 8 + r() * 8, (r() - 0.5) * 0.7);
+      }
+      x.globalAlpha = 1;
+    }
+  }
+
   // hand-drawn line bow
   function bow(x, cx, cy, s, color) {
     x.save();
@@ -791,15 +901,7 @@
       if (o.frame !== 'black') { x.strokeStyle = 'rgba(30,10,10,.3)'; x.lineWidth = 1; x.strokeRect(X0 + 0.5, y + 0.5, PWb - 1, PHb - 1); }
     }
 
-    if (o.stars) {
-      const r = rng(1225 + set * 31);
-      x.fillStyle = f.star;
-      for (let k = 0; k < 16; k++) {
-        const sx = 40 + r() * (W - 80), sy = f.top + 10 + r() * (FT - f.top - 30);
-        starPath(x, sx, sy, 7 + r() * 10, r() * 1.2);
-        x.globalAlpha = 0.92; x.fill(); x.globalAlpha = 1;
-      }
-    }
+    drawStripOrnaments(x, o, f, FT, set);
 
     // arch header
     if (o.frame === 'arch') {
@@ -829,7 +931,7 @@
     // watermark
     x.fillStyle = f.mark;
     x.font = `400 10px ${SANS}`;
-    spaced(x, 'SUKII PHOTOBOOTH', W / 2, H - (o.frame === 'arch' ? 16 : f.panel ? 58 : 22), 3.5);
+    spaced(x, 'SUKI FRAMES', W / 2, H - (o.frame === 'arch' ? 16 : f.panel ? 58 : 22), 3.5);
     return canvas;
   }
 
@@ -847,20 +949,19 @@
     return t;
   }
 
-  function renderStory(canvas, strips, o) {
-    const SW = 1080, SH = 1920, SS = 4 / 3; // laid out at 1080x1920, exported at 1440x2560
-    canvas.width = SW * SS; canvas.height = SH * SS;
-    const x = canvas.getContext('2d');
-    x.setTransform(SS, 0, 0, SS, 0, 0);
-    x.imageSmoothingQuality = 'high';
-    const bg = x.createRadialGradient(SW / 2, SH * 0.42, 100, SW / 2, SH / 2, SH * 0.75);
-    bg.addColorStop(0, '#22385C'); bg.addColorStop(0.55, '#15243D'); bg.addColorStop(1, '#0B1220');
-    x.fillStyle = bg; x.fillRect(0, 0, SW, SH);
-    x.fillStyle = x.createPattern(grainTile(), 'repeat'); x.fillRect(0, 0, SW, SH);
+  const STORY_BGS = {
+    crimson: ['#8C141E', '#540911', '#240307'],
+    blue:    ['#203F6E', '#122442', '#081020'],
+    pine:    ['#1E543D', '#103123', '#071710'],
+    gold:    ['#6B4E26', '#402C12', '#1B1107'],
+  };
 
+  function drawStoryOrnaments(x, SW, o) {
+    const light = 'rgba(251,244,230,.62)';
+    const warm = 'rgba(229,197,139,.66)';
     if (o.stars) {
       const r = rng(77);
-      x.fillStyle = 'rgba(239,233,220,.55)';
+      x.fillStyle = light;
       for (let k = 0; k < 18; k++) {
         const left = k % 2 === 0;
         const sx = left ? 30 + r() * 130 : SW - 30 - r() * 130;
@@ -868,6 +969,53 @@
         x.fill();
       }
     }
+    if (o.snow) {
+      const r = rng(188);
+      x.globalAlpha = 0.68;
+      for (let k = 0; k < 18; k++) {
+        const topArea = k < 6;
+        const sx = topArea ? 70 + r() * (SW - 140) : (k % 2 === 0 ? 28 + r() * 120 : SW - 28 - r() * 120);
+        const sy = topArea ? 70 + r() * 440 : 620 + r() * 1120;
+        drawSnowflake(x, sx, sy, 12 + r() * 16, r() * Math.PI, '#FBF4E6');
+      }
+      x.globalAlpha = 1;
+    }
+    if (o.sparkles) {
+      const r = rng(299);
+      x.fillStyle = warm;
+      for (let k = 0; k < 22; k++) {
+        const topArea = k < 8;
+        const sx = topArea ? 60 + r() * (SW - 120) : (k % 2 === 0 ? 26 + r() * 130 : SW - 26 - r() * 130);
+        const sy = topArea ? 65 + r() * 480 : 620 + r() * 1140;
+        const rad = 8 + r() * 15;
+        sparklePath(x, sx, sy, rad, r() * 0.4);
+        x.fill();
+      }
+    }
+    if (o.hearts) {
+      const r = rng(411);
+      x.fillStyle = o.storyBg === 'crimson' ? 'rgba(251,210,214,.62)' : 'rgba(229,115,126,.65)';
+      for (let k = 0; k < 16; k++) {
+        const left = k % 2 === 0;
+        const sx = left ? 34 + r() * 125 : SW - 34 - r() * 125;
+        heartPath(x, sx, 620 + r() * 1120, 10 + r() * 11, (r() - 0.5) * 0.6);
+      }
+    }
+  }
+
+  function renderStory(canvas, strips, o) {
+    const SW = 1080, SH = 1920, SS = 4 / 3; // laid out at 1080x1920, exported at 1440x2560
+    canvas.width = SW * SS; canvas.height = SH * SS;
+    const x = canvas.getContext('2d');
+    x.setTransform(SS, 0, 0, SS, 0, 0);
+    x.imageSmoothingQuality = 'high';
+    const [c0, c1, c2] = STORY_BGS[o.storyBg] || STORY_BGS.crimson;
+    const bg = x.createRadialGradient(SW / 2, SH * 0.42, 100, SW / 2, SH / 2, SH * 0.75);
+    bg.addColorStop(0, c0); bg.addColorStop(0.55, c1); bg.addColorStop(1, c2);
+    x.fillStyle = bg; x.fillRect(0, 0, SW, SH);
+    x.fillStyle = x.createPattern(grainTile(), 'repeat'); x.fillRect(0, 0, SW, SH);
+
+    drawStoryOrnaments(x, SW, o);
 
     x.fillStyle = C.cream;
     x.textAlign = 'center';
@@ -891,16 +1039,21 @@
       x.restore();
     });
 
-    x.fillStyle = 'rgba(239,233,220,.85)';
+    x.fillStyle = 'rgba(251,244,230,.85)';
     if (o.date) { x.font = `500 26px ${SANS}`; spaced(x, DATE_TEXT, SW / 2, 1842, 10); }
-    x.fillStyle = 'rgba(247,241,227,.45)';
+    x.fillStyle = 'rgba(251,244,230,.48)';
     x.font = `400 16px ${SANS}`;
-    spaced(x, 'SUKII PHOTOBOOTH', SW / 2, 1886, 6);
+    spaced(x, 'SUKI FRAMES', SW / 2, 1886, 6);
     return canvas;
   }
 
   /* ---------------- state + rendering ---------------- */
-  const state = { frame: 'black', filter: 'bw', stars: false, date: true, caption: 'Merry & Bright', format: 'strip' };
+  const state = {
+    frame: 'black', filter: 'bw',
+    stars: false, snow: false, sparkles: false, hearts: false,
+    date: true, caption: 'Merry & Bright',
+    format: 'strip', storyBg: 'crimson',
+  };
   const EXPORT_SCALE = 2.5; // strip PNG is 1500px wide, each photo 1200x960
   const stripOuts = [mk(1, 1), mk(1, 1)];
   const storyOut = mk(1080, 1920);
@@ -975,7 +1128,10 @@
     $$('[data-group="frame"] .card').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === state.frame)));
     $$('[data-group="filter"] .card').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === state.filter)));
     $$('[data-group="format"] button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === state.format)));
-    $('#toggle-stars').setAttribute('aria-pressed', String(state.stars));
+    $$('[data-group="storyBg"] [role="radio"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.value === state.storyBg)));
+    const storyBar = $('#story-bg-bar');
+    if (storyBar) storyBar.hidden = state.format !== 'story';
+    $$('[data-ornament]').forEach((b) => b.setAttribute('aria-pressed', String(Boolean(state[b.dataset.ornament]))));
     $('#toggle-date').setAttribute('aria-pressed', String(state.date));
     $('#caption').value = state.caption;
   }
@@ -1034,8 +1190,8 @@
 
   /* ---------------- save / share ---------------- */
   const fileNames = () => state.format === 'story'
-    ? ['sukii-photobooth-story.png']
-    : ['sukii-photobooth-strip-1.png', 'sukii-photobooth-strip-2.png'];
+    ? ['suki-frames-story.png']
+    : ['suki-frames-strip-1.png', 'suki-frames-strip-2.png'];
   function getBlobs() {
     if (lastBlobs) return Promise.resolve(lastBlobs);
     return Promise.all(exportCanvases().map(toBlob));
@@ -1060,7 +1216,7 @@
     const names = fileNames();
     const files = blobs.map((b, k) => new File([b], names[k], { type: 'image/png' }));
     if (navigator.canShare && navigator.canShare({ files })) {
-      try { await navigator.share({ files, title: 'Sukii Photobooth', text: tr().shareText }); }
+      try { await navigator.share({ files, title: 'Suki Frames', text: tr().shareText }); }
       catch (e) { if (e && e.name !== 'AbortError') toast(tr().shareFailed); }
     } else {
       await saveImage(true);
@@ -1104,7 +1260,15 @@
     next.focus(); next.click(); e.preventDefault();
   });
 
-  $('#toggle-stars').addEventListener('click', () => { state.stars = !state.stars; syncControls(); renderAll(); renderThumbs(); });
+  $$('[data-ornament]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.ornament;
+      state[key] = !state[key];
+      syncControls();
+      renderAll();
+      renderThumbs();
+    });
+  });
   $('#toggle-date').addEventListener('click', () => { state.date = !state.date; syncControls(); renderAll(); });
   let capTimer = 0;
   $('#caption').addEventListener('input', (e) => {
